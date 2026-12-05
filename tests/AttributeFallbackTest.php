@@ -14,13 +14,14 @@ use Componenta\Validation\Attribute\Field;
 use Componenta\Validation\Attribute\RuleAttribute;
 use Componenta\Validation\Attribute\Validate;
 use Componenta\Validation\Attribute\ValidatedBy;
-use Componenta\Validation\ContextInterface;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Field\FieldValue;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use Componenta\Validation\Rule\Required;
 use Componenta\Validation\Rule\RuleFactory;
 use Componenta\Validation\Rule\RuleFactoryInterface;
+use Componenta\Validation\Error\Violations;
 use Componenta\Validation\Rule\RuleInterface;
+use Componenta\Validation\RuleContext;
 use Componenta\Validation\Validator;
 use Componenta\Validation\ValidatorInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,7 +35,7 @@ final class AttributeFallbackTest extends TestCase
         foreach ($this->providers($class) as $mode => $provider) {
             $validator = $provider->provide($class);
             self::assertInstanceOf(ValidatorInterface::class, $validator, $mode);
-            self::assertSame(['email'], array_keys($validator->validate([])->toArray()), $mode);
+            self::assertSame(['email'], array_keys($validator->validate([])->groupByPath()), $mode);
         }
     }
 
@@ -49,7 +50,7 @@ final class AttributeFallbackTest extends TestCase
     {
         foreach ($this->providers(CustomFieldDto::class) as $mode => $provider) {
             $validator = $provider->provide(CustomFieldDto::class);
-            self::assertSame(['mail'], array_keys($validator->validate([])->toArray()), $mode);
+            self::assertSame(['mail'], array_keys($validator->validate([])->groupByPath()), $mode);
         }
     }
 
@@ -65,17 +66,17 @@ final class AttributeFallbackTest extends TestCase
 
     public function testCustomRuleAttributesAndRuleObjectsUseCurrentFactoryWithoutLosingRules(): void
     {
-        $rules = new RuleFactory();
-        $rules->register('custom', static fn () => new \Componenta\Validation\Rule\Email());
-        $rules->register('required', static fn () => new \Componenta\Validation\Rule\Nullable());
+        $rules = (new RuleFactory())
+            ->withFactory('custom', static fn () => new \Componenta\Validation\Rule\Email())
+            ->withFactory('required', static fn () => new \Componenta\Validation\Rule\Sometimes(new Required()));
         foreach ($this->providers(CustomRuleDto::class, [
             ConfigKey::DEPENDENCIES => [ConfigKey::FACTORIES => [RuleFactoryInterface::class => static fn () => $rules]],
         ]) as $mode => $provider) {
             for ($attempt = 0; $attempt < 2; ++$attempt) {
                 $validator = $provider->provide(CustomRuleDto::class);
                 self::assertTrue($validator->validate(['email' => 'user@example.com']), $mode);
-                self::assertSame('validation.required', $validator->validate([], \Componenta\Validation\Context::stopOnFirstFailure())->get('email')->messageId, $mode);
-                self::assertSame('validation.email.invalid', $validator->validate(['email' => 'bad'])->get('email')->messageId, $mode);
+                self::assertSame('validation.required', $validator->validate([], new \Componenta\Validation\ValidationOptions(stopOnFirstFailure: true))->groupByPath()['email'][0]->messageId, $mode);
+                self::assertSame('validation.email.invalid', $validator->validate(['email' => 'bad'])->groupByPath()['email'][0]->messageId, $mode);
             }
         }
     }
@@ -99,8 +100,8 @@ final class AttributeFallbackTest extends TestCase
             $validator = $provider->provide(ConditionalDto::class);
             self::assertTrue($validator->validate(['status' => 'draft']), $mode);
             self::assertTrue($validator->validate(['status' => 'published', 'title' => 'abc']), $mode);
-            self::assertSame(['title'], array_keys($validator->validate(['status' => 'published'])->toArray()), $mode);
-            self::assertSame(['title'], array_keys($validator->validate(['status' => 'published', 'title' => 'ab'])->toArray()), $mode);
+            self::assertSame(['title'], array_keys($validator->validate(['status' => 'published'])->groupByPath()), $mode);
+            self::assertSame(['title'], array_keys($validator->validate(['status' => 'published', 'title' => 'ab'])->groupByPath()), $mode);
         }
     }
     /** @return \Generator<string, ValidationProviderInterface> */
@@ -154,7 +155,7 @@ class ProtectedConstructorRule implements RuleInterface
 {
     public string $name { get => 'protected-constructor'; }
     protected function __construct(string $value) {}
-    public function validate(mixed $value, ContextInterface $context): true|ErrorMessageCollectorInterface { return true; }
+    public function validate(FieldValue $field, RuleContext $context): true|Violations { return true; }
 }
 final class ProtectedConstructorDto extends ProtectedConstructorRule
 {
@@ -165,6 +166,6 @@ final class ProtectedConstructorDto extends ProtectedConstructorRule
 
 final class ConditionalDto
 {
-    #[\Componenta\Validation\Attribute\When('status:published', then: 'required|string|length:3,20')]
+    #[\Componenta\Validation\Attribute\When('status', 'published', then: 'required|string|length(3,20)')]
     public string $title;
 }

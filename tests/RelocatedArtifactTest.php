@@ -25,8 +25,8 @@ namespace ValidationRelocationFixture;
 final class FileRule implements \Componenta\Validation\Rule\RuleInterface {
     public string $name { get => 'file'; }
     public function __construct(private string $expected) {}
-    public function validate(mixed $value, \Componenta\Validation\ContextInterface $context): true|\Componenta\Validation\Error\ErrorMessageCollectorInterface {
-        if ($value !== $this->expected) { throw new \RuntimeException('Attribute source path was frozen at build time.'); }
+    public function validate(\Componenta\Validation\Field\FieldValue $field, \Componenta\Validation\RuleContext $context): true|\Componenta\Validation\Error\Violations {
+        if ($field->value !== $this->expected) { throw new \RuntimeException('Attribute source path was frozen at build time.'); }
         return true;
     }
 }

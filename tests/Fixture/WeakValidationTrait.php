@@ -2,9 +2,11 @@
 namespace Componenta\Validation\App\Tests\Other;
 
 use Attribute;
-use Componenta\Validation\ContextInterface;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Error\Violations;
+use Componenta\Validation\Field\FieldValue;
+
 use Componenta\Validation\Rule\RuleInterface;
+use Componenta\Validation\RuleContext;
 
 final class NumericArgument
 {
@@ -25,9 +27,9 @@ final class WeakArgumentRule implements RuleInterface
             throw new \RuntimeException('Trait attribute scope changed.');
         }
     }
-    public function validate(mixed $value, ContextInterface $context): true|ErrorMessageCollectorInterface
+    public function validate(FieldValue $field, RuleContext $context): true|Violations
     {
-        if ($value !== $this->argument->value) {
+        if ($field->value !== $this->argument->value) {
             throw new \RuntimeException('Weak native argument coercion changed.');
         }
         return true;

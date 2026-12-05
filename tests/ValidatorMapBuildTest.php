@@ -63,8 +63,8 @@ final class ValidatorMapBuildTest extends TestCase
                 self::assertNotNull($validator);
                 self::assertTrue($validator->validate(['name' => 'Ada']));
                 $errors = $validator->validate([]);
-                self::assertSame(['name'], array_keys($errors->toArray()));
-                self::assertSame('validation.required', $errors->get('name')->messageId);
+                self::assertSame(['name'], array_keys($errors->groupByPath()));
+                self::assertSame('validation.required', $errors->groupByPath()['name'][0]->messageId);
             }
         } finally {
             self::remove($root);
@@ -105,7 +105,7 @@ final class ValidatorMapBuildTest extends TestCase
         try {
             $ordinary = self::container($root, 'production', new ClassIterator([]))->get(ValidationProviderInterface::class);
             $errors = $ordinary->provide(MapBuildDto::class)->validate(['name' => 'Ada']);
-            self::assertSame(['other'], array_keys($errors->toArray()));
+            self::assertSame(['other'], array_keys($errors->groupByPath()));
 
             $recovery = self::container($root, 'production', new ClassIterator([]), forceSource: true)
                 ->get(ValidationProviderInterface::class);

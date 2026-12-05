@@ -8,10 +8,10 @@ use Componenta\App\Console\Command\BuildCommand;
 use Componenta\ClassFinder\ClassIterator;
 use Componenta\Tokenizer\ClassInfo;
 use Componenta\Validation\Attribute\Validate;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Attribute\When;
+use Componenta\Validation\Error\Violations;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use Componenta\Validation\Rule\Range;
-use Componenta\Validation\Rule\RequiredIf;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -32,7 +32,7 @@ final class NumericValuesBuildTest extends TestCase
                 ]));
                 self::assertSame(0, (new CommandTester($container->get(BuildCommand::class)))->execute([]));
                 $map = ValidatorMapBuildTest::map($root);
-                self::assertSame(['score' => 'min:1e-2', 'value' => 'required_if:level,1e-2'], $map[LiteralNumbersDto::class]);
+                self::assertSame(['score' => 'min(1e-2)', 'value' => 'required_if("level",1e-2)'], $map[LiteralNumbersDto::class]);
                 self::assertArrayNotHasKey(AttributeNumbersDto::class, $map);
             }
             $provider = ValidatorMapBuildTest::container($root, $environment, new ClassIterator([]))->get(ValidationProviderInterface::class);
@@ -43,10 +43,10 @@ final class NumericValuesBuildTest extends TestCase
                     self::assertTrue($validator->validate(['level' => 0.01, 'score' => 0.02, 'value' => 'present']));
 
                     $errors = $validator->validate(['level' => 0.01, 'score' => 0.005]);
-                    self::assertInstanceOf(ErrorMessageCollectorInterface::class, $errors);
-                    self::assertSame(['score', 'value'], array_keys($errors->toArray()));
-                    self::assertSame('validation.range.too_small', $errors->get('score')->messageId);
-                    self::assertSame('validation.required_if', $errors->get('value')->messageId);
+                    self::assertInstanceOf(Violations::class, $errors);
+                    self::assertSame(['score', 'value'], array_keys($errors->groupByPath()));
+                    self::assertSame('validation.range.too_small', $errors->groupByPath()['score'][0]->messageId);
+                    self::assertSame('validation.required', $errors->groupByPath()['value'][0]->messageId);
                     self::assertTrue($validator->validate(['level' => '0.01', 'score' => 0.02]));
                 }
             }
@@ -65,10 +65,10 @@ final class NumericValuesBuildTest extends TestCase
 
 final class LiteralNumbersDto
 {
-    #[Validate('min:1e-2')]
+    #[Validate('min(1e-2)')]
     public float $score;
 
-    #[Validate('required_if:level,1e-2')]
+    #[Validate('required_if("level",1e-2)')]
     public string $value;
 }
 
@@ -77,6 +77,6 @@ final class AttributeNumbersDto
     #[Range(min: 1e-2)]
     public float $score;
 
-    #[RequiredIf('level', 1e-2)]
+    #[When('level', 1e-2, then: 'required')]
     public string $value;
 }

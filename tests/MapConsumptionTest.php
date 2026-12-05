@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Validation\App\Tests;
 
 use Componenta\ClassFinder\ClassIterator;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Error\Violations;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +24,7 @@ declare(strict_types=1);
 namespace ComponentaValidationMapConsumptionFixture;
 final class Dto
 {
-    #[\Componenta\Validation\Attribute\Validate('allof:arrayof:regex:~^(red|blue)$~')]
+    #[\Componenta\Validation\Attribute\Validate('allof(arrayof(regex("~^(red|blue)$~")))')]
     public array $value;
 }
 PHP;
@@ -53,7 +53,7 @@ PHP;
             fclose($pipes[1]);
             fclose($pipes[2]);
             self::assertSame(0, proc_close($process), $errors . $output);
-            self::assertSame(['value' => 'allof:arrayof:regex:~^(red|blue)$~'], (ValidatorMapBuildTest::map($root))[$class]);
+            self::assertSame(['value' => 'allof(arrayof(regex("~^(red|blue)$~")))'], (ValidatorMapBuildTest::map($root))[$class]);
             self::assertFalse(class_exists($class, false));
 
             $provider = ValidatorMapBuildTest::container($root, 'production', new ClassIterator([]))->get(ValidationProviderInterface::class);
@@ -62,8 +62,8 @@ PHP;
             self::assertNotNull($validator);
             self::assertTrue($validator->validate(['value' => ['red', 'blue']]));
             $errors = $validator->validate(['value' => ['green']]);
-            self::assertInstanceOf(ErrorMessageCollectorInterface::class, $errors);
-            self::assertSame(['value.0'], array_keys($errors->toArray()));
+            self::assertInstanceOf(Violations::class, $errors);
+            self::assertSame(['value.0'], array_keys($errors->groupByPath()));
         } finally {
             ValidatorMapBuildTest::remove($root);
         }

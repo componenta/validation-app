@@ -9,15 +9,15 @@ use Componenta\Tokenizer\ClassInfo;
 use Componenta\Validation\Attribute\Field;
 use Componenta\Validation\Attribute\Validate;
 use Componenta\Validation\Attribute\ValidatedBy;
-use Componenta\Validation\Context;
-use Componenta\Validation\ContextInterface;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Error\Violations;
+use Componenta\Validation\Field\FieldValue;
 use Componenta\Validation\Factory\ValidatorFactoryInterface;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use Componenta\Validation\Rule\Length;
 use Componenta\Validation\Rule\Required;
 use Componenta\Validation\Rule\RuleFactory;
 use Componenta\Validation\Rule\RuleFactoryInterface;
+use Componenta\Validation\RuleContext;
 use Componenta\Validation\ValidatorInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -49,9 +49,9 @@ final class RuntimeParityTest extends TestCase
                 self::assertTrue($validator->validate(['mail' => null, 'qty' => 3, 'number' => 7]));
                 self::assertTrue($validator->validate(['mail' => 'user@example.com', 'qty' => 3, 'number' => 7]));
                 $errors = $validator->validate(['mail' => 'bad', 'qty' => 3, 'number' => 7]);
-                self::assertInstanceOf(ErrorMessageCollectorInterface::class, $errors);
-                self::assertSame(['mail'], array_keys($errors->toArray()));
-                self::assertSame(\Componenta\Validation\Rule\Email::INVALID_EMAIL_MESSAGE_ID, $errors->get('mail')->messageId);
+                self::assertInstanceOf(Violations::class, $errors);
+                self::assertSame(['mail'], array_keys($errors->groupByPath()));
+                self::assertSame(\Componenta\Validation\Rule\Email::INVALID_EMAIL_MESSAGE_ID, $errors->groupByPath()['mail'][0]->messageId);
             }
         } finally {
             ValidatorMapBuildTest::remove($root);
@@ -70,8 +70,7 @@ final class RuntimeParityTest extends TestCase
             $map = ValidatorMapBuildTest::map($root);
             self::assertSame(ServiceValidatorContract::class, $map[ServiceBuildEnum::class]);
             foreach (['development', 'production'] as $mode) {
-                $rules = new RuleFactory();
-                $rules->register('application_rule', static fn (array $arguments) => new Length(min: 3));
+                $rules = (new RuleFactory())->withFactory('application_rule', static fn (array $arguments) => new Length(min: 3));
                 $service = new \Componenta\Validation\Validator(['service' => new Required()]);
                 $container = ValidatorMapBuildTest::container($root, $mode, new ClassIterator([]), [
                     ConfigKey::DEPENDENCIES => [
@@ -86,8 +85,8 @@ final class RuntimeParityTest extends TestCase
                 $validator = $provider->provide(CustomRuleBuildDto::class);
                 self::assertTrue($validator->validate(['value' => 'long']));
                 $errors = $validator->validate(['value' => 'ab']);
-                self::assertInstanceOf(ErrorMessageCollectorInterface::class, $errors);
-                self::assertSame(['value'], array_keys($errors->toArray()));
+                self::assertInstanceOf(Violations::class, $errors);
+                self::assertSame(['value'], array_keys($errors->groupByPath()));
             }
         } finally {
             ValidatorMapBuildTest::remove($root);
@@ -96,8 +95,7 @@ final class RuntimeParityTest extends TestCase
 }
 class ParentBuildDto
 {
-    #[Length(max: 255)]
-    #[Validate('nullable|email', as: 'ignored_alias')]
+    #[Validate('nullable(allof(length(null,255),email))', as: 'ignored_alias')]
     #[Field('mail')]
     public ?string $email = null;
 }
@@ -120,7 +118,7 @@ final class PromotedScopeRule implements \Componenta\Validation\Rule\RuleInterfa
             throw new \RuntimeException('Promoted attribute lexical scope changed.');
         }
     }
-    public function validate(mixed $value, ContextInterface $context): true|ErrorMessageCollectorInterface { return true; }
+    public function validate(FieldValue $field, RuleContext $context): true|Violations { return true; }
 }
 interface ServiceValidatorContract extends ValidatorInterface {}
 #[ValidatedBy(ServiceValidatorContract::class)]

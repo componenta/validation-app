@@ -6,12 +6,13 @@ use Attribute;
 use Componenta\ClassFinder\ClassIterator;
 use Componenta\App\Build\ApplicationBuildOrchestrator;
 use Componenta\Tokenizer\ClassInfo;
-use Componenta\Validation\ContextInterface;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Field\FieldValue;
 use Componenta\Validation\Factory\ValidatorFactoryInterface;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use Componenta\Validation\Rule\RuleFactoryInterface;
+use Componenta\Validation\Error\Violations;
 use Componenta\Validation\Rule\RuleInterface;
+use Componenta\Validation\RuleContext;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -74,7 +75,7 @@ final class NativeFailureTest extends TestCase
 final class WrongTargetRule implements RuleInterface
 {
     public string $name { get => 'wrong'; }
-    public function validate(mixed $value, ContextInterface $context): true|ErrorMessageCollectorInterface { return true; }
+    public function validate(FieldValue $field, RuleContext $context): true|Violations { return true; }
 }
 final class WrongTargetDto { #[WrongTargetRule] public string $value; }
 #[Attribute(Attribute::TARGET_PROPERTY)]
@@ -87,7 +88,7 @@ final class ThrowingBuildRule implements RuleInterface
         ++self::$constructions;
         throw new \RuntimeException('attribute constructor failed');
     }
-    public function validate(mixed $value, ContextInterface $context): true|ErrorMessageCollectorInterface { return true; }
+    public function validate(FieldValue $field, RuleContext $context): true|Violations { return true; }
 }
 final class ThrowingBuildDto { #[ThrowingBuildRule] public string $value; }
 final class RepeatedBuildDto

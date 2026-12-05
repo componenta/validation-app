@@ -7,7 +7,7 @@ use Componenta\ClassFinder\ClassIterator;
 use Componenta\Tokenizer\ClassInfo;
 use Componenta\Validation\Attribute\RuleAttribute;
 use Componenta\Validation\Attribute\Validate;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Error\Violations;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -27,8 +27,8 @@ final class DeferredAttributeBuildTest extends TestCase
                 $provider = ValidatorMapBuildTest::container($root, $mode, new ClassIterator([]))
                     ->get(ValidationProviderInterface::class);
                 $result = $provider->provide(DeferredEmailDto::class)->validate(['email' => 'not-an-email']);
-                self::assertInstanceOf(ErrorMessageCollectorInterface::class, $result, $mode);
-                self::assertSame('validation.email.invalid', $result->get('email')->messageId, $mode);
+                self::assertInstanceOf(Violations::class, $result, $mode);
+                self::assertSame('validation.email.invalid', $result->groupByPath()['email'][0]->messageId, $mode);
             }
         } finally {
             ValidatorMapBuildTest::remove($root);

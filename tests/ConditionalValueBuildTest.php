@@ -9,7 +9,7 @@ use Componenta\ClassFinder\ClassIterator;
 use Componenta\Tokenizer\ClassInfo;
 use Componenta\Validation\Attribute\Validate;
 use Componenta\Validation\Attribute\When;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Error\Violations;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -32,8 +32,8 @@ final class ConditionalValueBuildTest extends TestCase
                 self::assertSame(0, (new CommandTester($build->get(BuildCommand::class)))->execute([]));
                 $map = ValidatorMapBuildTest::map($root);
                 self::assertSame([
-                    'email' => 'when:enabled:true,required',
-                    'name' => 'when:level:2,required',
+                    'email' => 'when("enabled",true,required)',
+                    'name' => 'when("level",2,required)',
                 ], $map[LiteralConditionsDto::class]);
                 self::assertArrayNotHasKey(AttributeConditionsDto::class, $map);
             }
@@ -45,10 +45,10 @@ final class ConditionalValueBuildTest extends TestCase
                     self::assertTrue($validator->validate(['enabled' => false, 'level' => 1]));
                     self::assertTrue($validator->validate(['enabled' => true, 'level' => 2, 'email' => 'a@example.com', 'name' => 'Ada']));
                     $errors = $validator->validate(['enabled' => true, 'level' => 2]);
-                    self::assertInstanceOf(ErrorMessageCollectorInterface::class, $errors);
-                    self::assertSame(['email', 'name'], array_keys($errors->toArray()));
-                    self::assertSame('validation.required', $errors->get('email')->messageId);
-                    self::assertSame('validation.required', $errors->get('name')->messageId);
+                    self::assertInstanceOf(Violations::class, $errors);
+                    self::assertSame(['email', 'name'], array_keys($errors->groupByPath()));
+                    self::assertSame('validation.required', $errors->groupByPath()['email'][0]->messageId);
+                    self::assertSame('validation.required', $errors->groupByPath()['name'][0]->messageId);
                     self::assertTrue($validator->validate(['enabled' => 'true', 'level' => '2']));
                 }
             }
@@ -69,7 +69,7 @@ final class ConditionalValueBuildTest extends TestCase
                 ]));
                 self::assertSame(0, (new CommandTester($build->get(BuildCommand::class)))->execute([]));
                 $map = ValidatorMapBuildTest::map($root);
-                self::assertSame(['value' => 'when:enabled:true,required,email'], $map[LiteralElseDto::class]);
+                self::assertSame(['value' => 'when("enabled",true,required,email)'], $map[LiteralElseDto::class]);
                 self::assertArrayNotHasKey(AttributeElseDto::class, $map);
             }
             $provider = ValidatorMapBuildTest::container($root, $environment, new ClassIterator([]))->get(ValidationProviderInterface::class);
@@ -81,8 +81,8 @@ final class ConditionalValueBuildTest extends TestCase
                     self::assertTrue($validator->validate(['enabled' => false, 'value' => 'a@example.com']));
 
                     $errors = $validator->validate(['enabled' => false, 'value' => 'present']);
-                    self::assertInstanceOf(ErrorMessageCollectorInterface::class, $errors);
-                    self::assertSame('validation.email.invalid', $errors->get('value')->messageId);
+                    self::assertInstanceOf(Violations::class, $errors);
+                    self::assertSame('validation.email.invalid', $errors->groupByPath()['value'][0]->messageId);
                     self::assertTrue($validator->validate(['enabled' => false, 'value' => 'a@example.com']));
                 }
             }
@@ -101,28 +101,28 @@ final class ConditionalValueBuildTest extends TestCase
 
 final class LiteralConditionsDto
 {
-    #[Validate('when:enabled:true,required')]
+    #[Validate('when("enabled",true,required)')]
     public string $email;
-    #[Validate('when:level:2,required')]
+    #[Validate('when("level",2,required)')]
     public string $name;
 }
 
 final class AttributeConditionsDto
 {
-    #[When('enabled:true', then: 'required')]
+    #[When('enabled', true, then: 'required')]
     public string $email;
-    #[When('level:2', then: 'required')]
+    #[When('level', 2, then: 'required')]
     public string $name;
 }
 
 final class LiteralElseDto
 {
-    #[Validate('when:enabled:true,required,email')]
+    #[Validate('when("enabled",true,required,email)')]
     public string $value;
 }
 
 final class AttributeElseDto
 {
-    #[When('enabled:true', then: 'required', else: 'email')]
+    #[When('enabled', true, then: 'required', else: 'email')]
     public string $value;
 }

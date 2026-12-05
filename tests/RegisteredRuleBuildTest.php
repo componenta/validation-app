@@ -9,7 +9,7 @@ use Componenta\ClassFinder\ClassIterator;
 use Componenta\Config\ConfigKey;
 use Componenta\Tokenizer\ClassInfo;
 use Componenta\Validation\Attribute\Validate;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Error\Violations;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use Componenta\Validation\Rule\Regex;
 use Componenta\Validation\Rule\RuleFactory;
@@ -37,10 +37,9 @@ final class RegisteredRuleBuildTest extends TestCase
             ConfigKey::DEPENDENCIES => [
                 ConfigKey::FACTORIES => [
                     RuleFactoryInterface::class => static function () use ($override): RuleFactory {
-                        $rules = new RuleFactory();
-                        $rules->alias('pattern', 'regex');
+                        $rules = (new RuleFactory())->withAlias('pattern', 'regex');
                         if ($override) {
-                            $rules->register('regex', static fn (array $arguments): Regex => new Regex('~^selected$~'));
+                            $rules = $rules->withFactory('regex', static fn (array $arguments): Regex => new Regex('~^selected$~'));
                         }
                         return $rules;
                     },
@@ -63,7 +62,7 @@ final class RegisteredRuleBuildTest extends TestCase
                 $validator = $provider->provide($dto);
                 self::assertNotNull($validator);
                 self::assertTrue($validator->validate(['value' => $accepted]));
-                self::assertInstanceOf(ErrorMessageCollectorInterface::class, $validator->validate(['value' => $rejected]));
+                self::assertInstanceOf(Violations::class, $validator->validate(['value' => $rejected]));
             }
         } finally {
             ValidatorMapBuildTest::remove($root);
@@ -86,18 +85,18 @@ final class RegisteredRuleBuildTest extends TestCase
 
 final class RegisteredRegexControlDto
 {
-    #[Validate('regex:~^(red|blue){1,3}$~')]
+    #[Validate('regex("~^(red|blue){1,3}$~")')]
     public string $value;
 }
 
 final class RegisteredRegexAliasDto
 {
-    #[Validate('pattern:~^(red|blue){1,3}$~')]
+    #[Validate('pattern("~^(red|blue){1,3}$~")')]
     public string $value;
 }
 
 final class RegisteredRegexOverrideDto
 {
-    #[Validate('regex:~^original$~')]
+    #[Validate('regex("~^original$~")')]
     public string $value;
 }

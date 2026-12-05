@@ -82,7 +82,7 @@ final class HybridProviderTest extends TestCase
                 $provider = ValidatorMapBuildTest::container($root, $environment, new ClassIterator([]))
                     ->get(ValidationProviderInterface::class);
                 self::assertSame('validation.required', $provider->provide(ConstantRuleDto::class)
-                    ->validate([], \Componenta\Validation\Context::stopOnFirstFailure())->get('email')->messageId);
+                    ->validate([], new \Componenta\Validation\ValidationOptions(stopOnFirstFailure: true))->groupByPath()['email'][0]->messageId);
                 try {
                     $provider->provide(NativeArgumentDto::class);
                     self::fail('A rule definition must be a string.');
@@ -132,7 +132,7 @@ final class HybridProviderTest extends TestCase
                     ->get(ValidationProviderInterface::class);
                 $validator = $provider->provide(HybridDto::class);
                 self::assertTrue($validator->validate(['mail' => 'user@example.com', 'name' => 'Ada']));
-                self::assertSame(['mail', 'name'], array_keys($validator->validate(['mail' => 'bad', 'name' => 'Al'])->toArray()));
+                self::assertSame(['mail', 'name'], array_keys($validator->validate(['mail' => 'bad', 'name' => 'Al'])->groupByPath()));
                 self::assertTrue($provider->provide(HybridDto::class)->validate(['mail' => 'user@example.com', 'name' => 'Ada']));
             }
         } finally {

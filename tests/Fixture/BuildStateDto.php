@@ -3,9 +3,11 @@ declare(strict_types=1);
 namespace Componenta\Validation\App\Tests;
 
 use Attribute;
-use Componenta\Validation\ContextInterface;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Error\Violations;
+use Componenta\Validation\Field\FieldValue;
+
 use Componenta\Validation\Rule\RuleInterface;
+use Componenta\Validation\RuleContext;
 
 enum BuildMarker { case Value; }
 final class BuildState { public int $calls = 0; }
@@ -27,9 +29,9 @@ final class BuildStateRule implements RuleInterface
             throw new \RuntimeException('Native attribute argument meaning changed.');
         }
     }
-    public function validate(mixed $value, ContextInterface $context): true|ErrorMessageCollectorInterface
+    public function validate(FieldValue $field, RuleContext $context): true|Violations
     {
-        if ($value !== ++$this->state->calls) {
+        if ($field->value !== ++$this->state->calls) {
             throw new \RuntimeException('Validator rule state was reused.');
         }
         return true;

@@ -9,7 +9,7 @@ use Componenta\ClassFinder\ClassIterator;
 use Componenta\Config\ConfigKey;
 use Componenta\Tokenizer\ClassInfo;
 use Componenta\Validation\Attribute\Validate;
-use Componenta\Validation\Error\ErrorMessageCollectorInterface;
+use Componenta\Validation\Error\Violations;
 use Componenta\Validation\Provider\ValidationProviderInterface;
 use Componenta\Validation\Rule\Regex;
 use Componenta\Validation\Rule\RuleFactory;
@@ -35,11 +35,9 @@ final class CompositeRuleBuildTest extends TestCase
         mkdir($root);
         $config = [ConfigKey::DEPENDENCIES => [ConfigKey::FACTORIES => [
             RuleFactoryInterface::class => static function () use ($override): RuleFactory {
-                $rules = new RuleFactory();
-                $rules->alias('either', 'oneof');
-                $rules->alias('items', 'arrayof');
+                $rules = (new RuleFactory())->withAlias('either', 'oneof')->withAlias('items', 'arrayof');
                 if ($override !== null) {
-                    $rules->register($override, static fn (array $arguments): Regex => new Regex('~^selected$~'));
+                    $rules = $rules->withFactory($override, static fn (array $arguments): Regex => new Regex('~^selected$~'));
                 }
                 return $rules;
             },
@@ -58,7 +56,7 @@ final class CompositeRuleBuildTest extends TestCase
                 $validator = $provider->provide($dto);
                 self::assertNotNull($validator);
                 self::assertTrue($validator->validate(['value' => $accepted]) === true);
-                self::assertInstanceOf(ErrorMessageCollectorInterface::class, $validator->validate(['value' => $rejected]));
+                self::assertInstanceOf(Violations::class, $validator->validate(['value' => $rejected]));
             }
         } finally {
             ValidatorMapBuildTest::remove($root);
@@ -83,10 +81,10 @@ final class CompositeRuleBuildTest extends TestCase
     }
 }
 
-final class NativeOneOfDto { #[Validate('oneof:email|length:2,3')] public string $value; }
-final class AliasedOneOfDto { #[Validate('either:email|length:2,3')] public string $value; }
-final class NativeArrayOfDto { #[Validate('arrayof:email|length:5,255')] public array $value; }
-final class AliasedArrayOfDto { #[Validate('items:email|length:5,255')] public array $value; }
-final class OverriddenAllOfDto { #[Validate('allof:email')] public string $value; }
-final class OverriddenOneOfDto { #[Validate('oneof:email')] public string $value; }
-final class OverriddenArrayOfDto { #[Validate('arrayof:email')] public string $value; }
+final class NativeOneOfDto { #[Validate('oneof(email,length(2,3))')] public string $value; }
+final class AliasedOneOfDto { #[Validate('either(email,length(2,3))')] public string $value; }
+final class NativeArrayOfDto { #[Validate('arrayof(email|length(5,255))')] public array $value; }
+final class AliasedArrayOfDto { #[Validate('items(email|length(5,255))')] public array $value; }
+final class OverriddenAllOfDto { #[Validate('allof(email)')] public string $value; }
+final class OverriddenOneOfDto { #[Validate('oneof(email)')] public string $value; }
+final class OverriddenArrayOfDto { #[Validate('arrayof(email)')] public string $value; }

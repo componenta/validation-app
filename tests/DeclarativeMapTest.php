@@ -51,7 +51,7 @@ final class DeclarativeMapTest extends TestCase
                     ->get(ValidationProviderInterface::class);
                 $validator = $provider->provide(LiteralRuleTextDto::class);
                 self::assertTrue($validator->validate(['value' => ' use ($properties)']));
-                self::assertSame(['value'], array_keys($validator->validate(['value' => 'different'])->toArray()));
+                self::assertSame(['value'], array_keys($validator->validate(['value' => 'different'])->groupByPath()));
             }
         } finally {
             ValidatorMapBuildTest::remove($root);
@@ -81,7 +81,7 @@ final class DeclarativeMapTest extends TestCase
                 $provider = $container->get(ValidationProviderInterface::class);
                 $validator = $provider->provide(RegistrationDto::class);
                 self::assertTrue($validator->validate(['email' => 'user@example.com', 'years' => 25]));
-                self::assertSame(['email', 'years'], array_keys($validator->validate([])->toArray()));
+                self::assertSame(['email', 'years'], array_keys($validator->validate([])->groupByPath()));
                 self::assertSame($service, $provider->provide(ExternalRegistrationDto::class));
                 self::assertSame($service, $provider->provide(ExternalRegistrationDto::class));
                 self::assertNull($provider->provide(NoValidationDto::class));
@@ -106,6 +106,6 @@ final class NoValidationDto {}
 
 final class LiteralRuleTextDto
 {
-    #[Validate('regex:~\Q use ($properties)\E~')]
+    #[Validate('regex("~\\\\Q use ($properties)\\\\E~")')]
     public string $value;
 }

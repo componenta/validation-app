@@ -1,6 +1,6 @@
 # Componenta Validation App
 
-Application build integration for Componenta Validation 3.2+, App 6, Config 4 and DI 6. Validation App 4 requires PHP 8.5.13 or later.
+Application build integration for Componenta Validation 4, App 6, Config 4 and DI 6. Validation App 4 requires PHP 8.5.13 or later.
 
 Install componenta/validation-app and run the application's normal command:
 
