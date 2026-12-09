@@ -10,6 +10,7 @@ use Componenta\Validation\App\Build\ValidationBuilder;
 use Componenta\Validation\Factory\ValidationProviderFactory as BaseFactory;
 use Componenta\Validation\Provider\CompositeValidationProvider;
 use Componenta\Validation\Provider\MapValidationProvider;
+use RuntimeException;
 
 /** @phpstan-import-type Entry from MapValidationProvider */
 final class ValidationProviderFactory
@@ -18,10 +19,17 @@ final class ValidationProviderFactory
     {
         $development = $container->config->environment->match('APP_ENV', 'development', default: 'development', strict: true);
         $forceSource = $container->config->environment->bool('APP_DISCOVERY_SOURCE', false);
-        $map = $development || $forceSource || !$container->has(AppConfigKey::PREPARED_BUILD)
-            ? null
-            : self::read($container->get(AppConfigKey::PREPARED_BUILD, PreparedBuild::class));
-        return (new BaseFactory($map))($container);
+        $map = null;
+        if (!$forceSource && $container->has(AppConfigKey::PREPARED_BUILD)) {
+            $prepared = $container->get(AppConfigKey::PREPARED_BUILD, PreparedBuild::class);
+            if (!$development || $prepared->isRequired(ValidationBuilder::ARTIFACT_ID)) {
+                $map = self::read($prepared);
+            }
+        }
+
+        // Development uses native declarations, but an explicitly required
+        // artifact must still satisfy its payload contract.
+        return (new BaseFactory($development ? null : $map))($container);
     }
 
     /** @return array<string, Entry>|null */
@@ -29,6 +37,17 @@ final class ValidationProviderFactory
     {
         $map = $prepared->read(ValidationBuilder::ARTIFACT_ID, ValidationBuilder::SCHEMA_VERSION);
 
-        return MapValidationProvider::validMap($map) ? $map : null;
+        if (MapValidationProvider::validMap($map)) {
+            return $map;
+        }
+
+        if ($prepared->isRequired(ValidationBuilder::ARTIFACT_ID)) {
+            throw new RuntimeException(sprintf(
+                'Required build artifact "%s" contains an invalid validation map.',
+                ValidationBuilder::ARTIFACT_ID,
+            ));
+        }
+
+        return null;
     }
 }

@@ -136,9 +136,15 @@ final class ValidatorMapBuildTest extends TestCase
         rmdir($resolved);
     }
 
-    public static function container(string $root, string $environment, ClassIterator $source, array $extra = [], bool $forceSource = false): ContainerValue
-    {
-        $store = self::store($root);
+    public static function container(
+        string $root,
+        string $environment,
+        ClassIterator $source,
+        array $extra = [],
+        bool $forceSource = false,
+        array $requiredArtifacts = [],
+    ): ContainerValue {
+        $store = self::store($root, $requiredArtifacts);
         $prepared = $forceSource ? null : $store->load();
         $composition = (new ConfigFactory())->create(
             new Environment(['APP_ENV' => $environment, 'APP_DISCOVERY_SOURCE' => $forceSource]),
@@ -166,9 +172,9 @@ final class ValidatorMapBuildTest extends TestCase
         return (new ContainerFactory())->create($composition->config, $composition->dependencies);
     }
 
-    public static function store(string $root): BuildStore
+    public static function store(string $root, array $requiredArtifacts = []): BuildStore
     {
-        return new BuildStore($root . '/build');
+        return new BuildStore($root . '/build', requiredArtifacts: $requiredArtifacts);
     }
 
     public static function map(string $root): array
