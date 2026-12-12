@@ -43,7 +43,7 @@ final class HybridProviderTest extends TestCase
                 $dependencies[ConfigKey::SERVICES]['application.validation_provider'] = $custom;
                 $dependencies[ConfigKey::FACTORIES][ValidationProviderInterface::class] =
                     static fn (\Componenta\Config\ContainerValue $container): ValidationProviderInterface =>
-                        $container->get('application.validation_provider', ValidationProviderInterface::class);
+                        $container->service('application.validation_provider', ValidationProviderInterface::class);
             } else {
                 $dependencies[ConfigKey::FACTORIES][ValidationProviderInterface::class] =
                     static fn (): ValidationProviderInterface => $custom;

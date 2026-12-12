@@ -40,11 +40,11 @@ final class ValidatorMapBuildTest extends TestCase
                 \Componenta\Config\ConfigKey::DEPENDENCIES => [
                     \Componenta\Config\ConfigKey::FACTORIES => [
                         SharedSourceBuilder::class => static fn (ContainerValue $container): SharedSourceBuilder =>
-                            new SharedSourceBuilder($container->get(\Componenta\App\ConfigKey::DISCOVERY_SOURCE, \Componenta\ClassFinder\ClassIteratorInterface::class)),
+                            new SharedSourceBuilder($container->service(\Componenta\App\ConfigKey::DISCOVERY_SOURCE, \Componenta\ClassFinder\ClassIteratorInterface::class)),
                     ],
                 ],
             ]);
-            $command = $build->get(BuildCommand::class, BuildCommand::class);
+            $command = $build->service(BuildCommand::class);
             self::assertSame(0, $reads);
             self::assertNull(self::store($root)->load());
             self::assertSame(0, (new CommandTester($command))->execute([]));
@@ -58,7 +58,7 @@ final class ValidatorMapBuildTest extends TestCase
             })());
             foreach (['development', 'production'] as $environment) {
                 $runtime = self::container($root, $environment, $runtimeSource);
-                $provider = $runtime->get(ValidationProviderInterface::class, ValidationProviderInterface::class);
+                $provider = $runtime->service(ValidationProviderInterface::class);
                 $validator = $provider->provide(MapBuildDto::class);
                 self::assertNotNull($validator);
                 self::assertTrue($validator->validate(['name' => 'Ada']));
@@ -85,7 +85,7 @@ final class ValidatorMapBuildTest extends TestCase
             $source = new ClassIterator([]);
             foreach (['development', 'production'] as $environment) {
                 $container = self::container($root, $environment, $source);
-                $provider = $container->get(ValidationProviderInterface::class, ValidationProviderInterface::class);
+                $provider = $container->service(ValidationProviderInterface::class);
                 $validator = $provider->provide(BuildStateDto::class);
                 self::assertTrue($validator->validate(['value' => 1]));
                 self::assertTrue($validator->validate(['value' => 2]));

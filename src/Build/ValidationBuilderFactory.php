@@ -12,9 +12,7 @@ final class ValidationBuilderFactory
     public function __invoke(ContainerValue $container): ValidationBuilder
     {
         return new ValidationBuilder(
-            $container->has(ConfigKey::DISCOVERY_SOURCE)
-                ? $container->get(ConfigKey::DISCOVERY_SOURCE, ClassIteratorInterface::class)
-                : new ClassIterator([]),
+            $container->findService(ConfigKey::DISCOVERY_SOURCE, ClassIteratorInterface::class) ?? new ClassIterator([]),
         );
     }
 }

@@ -20,7 +20,7 @@ final class ValidationProviderFactory
         $forceSource = $container->config->environment->bool('APP_DISCOVERY_SOURCE', false);
         $map = $development || $forceSource || !$container->has(AppConfigKey::PREPARED_BUILD)
             ? null
-            : self::read($container->get(AppConfigKey::PREPARED_BUILD, PreparedBuild::class));
+            : self::read($container->service(AppConfigKey::PREPARED_BUILD, PreparedBuild::class));
         return (new BaseFactory($map))($container);
     }
 
