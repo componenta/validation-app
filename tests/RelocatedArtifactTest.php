@@ -60,7 +60,11 @@ $container = new class implements \Psr\Container\ContainerInterface {
     public function has(string $id): bool { return false; }
 };
 $rules = new \Componenta\Validation\Rule\RuleFactory();
-$validators = new \Componenta\Validation\Factory\ValidatorFactory($container, $rules);
+$context = new \Componenta\Config\ContainerValue(
+    $container,
+    new \Componenta\Config\Config([], new \Componenta\Config\Environment([])),
+);
+$validators = new \Componenta\Validation\Factory\ValidatorFactory($context, $rules);
 $provider = new \Componenta\Validation\Provider\CompositeValidationProvider(
     new \Componenta\Validation\Provider\MapValidationProvider($map, $validators, $rules),
     new \Componenta\Validation\Provider\AttributeValidationProvider($validators, $rules),
