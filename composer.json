@@ -39,9 +39,6 @@
             "config-providers": [
                 "Componenta\\Validation\\App\\ConfigProvider"
             ]
-        },
-        "branch-alias": {
-            "dev-refactor/unified-application-build-2026-11-27": "4.0.x-dev"
         }
     },
     "scripts": {
