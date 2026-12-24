@@ -21,7 +21,7 @@ final class ValidatorMapExtractor
     /** @var array<string, array<Node>> */
     private array $sources = [];
 
-    /** @param ReflectionClass<object> $class
+    /** @param ReflectionClass<covariant object> $class
      *  @return array<array-key, string>|string|null Null delegates the entire class to the attribute provider.
      */
     public function extract(ReflectionClass $class): array|string|null
@@ -73,7 +73,7 @@ final class ValidatorMapExtractor
     }
 
     /** @param ReflectionAttribute<object> $attribute
-     *  @param ReflectionClass<object> $scope
+     *  @param ReflectionClass<covariant object> $scope
      *  @return array<string, string|null>|null
      */
     private function arguments(ReflectionAttribute $attribute, ReflectionClass $scope, ?string $property, int $position): ?array
@@ -138,7 +138,7 @@ final class ValidatorMapExtractor
         return $type === Validate::class ? $values + ['as' => null] : $values;
     }
 
-    /** @param ReflectionClass<object> $class
+    /** @param ReflectionClass<covariant object> $class
      *  @return list<Node\Attribute>|null
      */
     private function declaration(ReflectionClass $class, ?string $property): ?array
